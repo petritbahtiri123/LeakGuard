@@ -285,7 +285,7 @@ export function unsupportedFileFixture(options = {}) {
   });
 }
 
-export async function imageFixture(kind) {
+export async function imageFixture(kind, { clear = false } = {}) {
   const map = {
     png: ["lgqa-image-secret.png", "image/png", "png"],
     jpg: ["lgqa-image-secret.jpg", "image/jpeg", "jpeg"],
@@ -293,10 +293,10 @@ export async function imageFixture(kind) {
   };
   const [name, mimeType, format] = map[kind] || map.png;
   const secret = `sk-proj-LGQAFake${kind.toUpperCase()}ImageKey1234567890abcdef`;
-  const text = `API_KEY=${secret}`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="140">
+  const text = clear ? `API KEY: ${secret}` : `API_KEY=${secret}`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${clear ? 2100 : 900}" height="${clear ? 160 : 140}">
     <rect width="100%" height="100%" fill="white"/>
-    <text x="24" y="82" font-family="Arial" font-size="36" fill="black">${text}</text>
+    <text x="24" y="${clear ? 105 : 82}" font-family="Arial" font-size="${clear ? 54 : 36}" fill="black">${text}</text>
   </svg>`;
   const buffer = await sharp(Buffer.from(svg)).toFormat(format).toBuffer();
   return payload(name, mimeType, buffer, {

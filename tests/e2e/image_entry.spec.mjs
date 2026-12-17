@@ -31,7 +31,7 @@ async function imageOutcome(page, file, source) {
     const blocked = /Raw image upload blocked|Raw file upload blocked/i.test(text);
     return { sanitized, blocked };
   }, {
-    expectedOutputName: file.expectedOutputName,
+    expectedOutputName: source === "paste" ? "clipboard-image.redacted.png" : file.expectedOutputName,
     source
   });
 }
@@ -60,25 +60,27 @@ async function expectSanitizedImageOrBlocked(page, file, source) {
 
 test.describe("@images protected image contract", () => {
   for (const kind of ["png", "jpg", "webp"]) {
-    test(`${kind.toUpperCase()} image OCR path redacts or fails closed`, async ({ extensionApp }) => {
+    test(`${kind.toUpperCase()} clear image uploads only as sanitized PNG`, async ({ extensionApp }) => {
       test.setTimeout(130000);
       const page = await extensionApp.openProtectedFixture("textarea");
-      const file = await imageFixture(kind);
+      const file = await imageFixture(kind, { clear: true });
 
       await uploadFile(page, file);
 
-      await expectSanitizedImageOrBlocked(page, file, "input");
+      const outcome = await expectSanitizedImageOrBlocked(page, file, "input");
+      expect(outcome.sanitized, "a clear image should produce a sanitized upload").toBe(true);
     });
   }
 
-  test("clipboard image paste is intercepted and redacts or fails closed", async ({ extensionApp }) => {
+  test("clear clipboard image is pasted only as sanitized PNG", async ({ extensionApp }) => {
     test.setTimeout(130000);
     const page = await extensionApp.openProtectedFixture("contenteditable");
-    const file = await imageFixture("png");
+    const file = await imageFixture("png", { clear: true });
 
     await pasteImageFromClipboard(page, file);
 
-    await expectSanitizedImageOrBlocked(page, file, "paste");
+    const outcome = await expectSanitizedImageOrBlocked(page, file, "paste");
+    expect(outcome.sanitized, "a clear clipboard image should produce a sanitized paste").toBe(true);
   });
 
   test("drag/drop image is intercepted and redacts or fails closed", async ({ extensionApp }) => {
