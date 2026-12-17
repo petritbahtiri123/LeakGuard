@@ -641,6 +641,10 @@ async function launchGeckodriver(port) {
   const geckodriver = findGeckodriverCommand();
   let command = geckodriver.command;
   let args = [...geckodriver.argsPrefix, "--host", "127.0.0.1", "--port", String(port)];
+  // The hosted smoke test drives its own temporary extension UI. Never opt in on local or self-hosted machines.
+  if (process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_ENVIRONMENT === "github-hosted") {
+    args.push("--allow-system-access");
+  }
   let versionCommand = command;
   let versionArgs = [...geckodriver.argsPrefix, "--version"];
   if (geckodriver.wrapWithWindowsCmd) {
